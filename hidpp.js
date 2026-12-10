@@ -145,6 +145,7 @@ const HidppReceiverLink = GObject.registerClass({
     Signals: {
         'changed': {},
         'disconnected': {},
+        'backlight-key-pressed': {param_types: [GObject.TYPE_STRING, GObject.TYPE_UINT]},
     },
 }, class HidppReceiverLink extends GObject.Object {
     static async open(path, logger, cancellable) {
@@ -198,7 +199,7 @@ const HidppReceiverLink = GObject.registerClass({
 
     getDevices() {
         return [...this._devices].sort(([a], [b]) => a - b).map(([devnumber, {kind, name, percent, charging, backlight}]) => ({
-            id: `${this.path}:${devnumber}`,
+            id: this._deviceId(devnumber),
             kind, name, percent, charging, isBluetooth: false,
             backlight: backlight && {
                 level: this._requestedLevels.get(devnumber) ?? backlight.level,
@@ -265,6 +266,8 @@ const HidppReceiverLink = GObject.registerClass({
         } else if (device.backlight?.featureIndex === data[2]) {
             device.backlight.level = data[5];
             this.emit('changed');
+            // The keyboard sends this event for its brightness keys, not for writes or for turning its light off and on by itself
+            this.emit('backlight-key-pressed', this._deviceId(data[1]), data[5]);
         }
     }
 
@@ -343,6 +346,10 @@ const HidppReceiverLink = GObject.registerClass({
     async _getBatteryStatus(devnumber, featureIndex) {
         const reply = await this._callFeature(devnumber, featureIndex, 1, [], true);
         return {percent: reply[4], statusByte: reply[6]};
+    }
+
+    _deviceId(devnumber) {
+        return `${this.path}:${devnumber}`;
     }
 
     _deviceLabel(devnumber) {
@@ -503,6 +510,7 @@ const HidppReceiverLink = GObject.registerClass({
 export const HidppReceiverMonitor = GObject.registerClass({
     Signals: {
         'changed': {},
+        'backlight-key-pressed': {param_types: [GObject.TYPE_STRING, GObject.TYPE_UINT]},
     },
 }, class HidppReceiverMonitor extends GObject.Object {
     constructor(logger) {
@@ -569,6 +577,7 @@ export const HidppReceiverMonitor = GObject.registerClass({
 
         link.connectObject(
             'changed', () => this.emit('changed'),
+            'backlight-key-pressed', (_link, id, level) => this.emit('backlight-key-pressed', id, level),
             'disconnected', () => {
                 link.disconnectObject(this);
                 this._links = this._links.filter(l => l !== link);

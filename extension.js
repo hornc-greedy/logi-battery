@@ -61,13 +61,12 @@ class DeviceItem extends St.BoxLayout {
                 Clutter.ScrollControllerFlags.DISCRETE |
                 Clutter.ScrollControllerFlags.PHYSICAL_DIRECTION,
         });
-        scrollController.connect('scroll', (_controller, _sprite, _source, _dx, dy) => this._stepBacklight(-dy));
+        scrollController.connectObject('scroll', (_controller, _sprite, _source, _dx, dy) => this.showBacklightOsd(this._backlight.step(-dy)), this);
         this.add_action(scrollController);
     }
 
     // Like GNOME Shell's volume indicator, the OSD shows only what the panel does not
-    _stepBacklight(nSteps) {
-        const level = this._backlight.step(nSteps);
+    showBacklightOsd(level) {
         if (this._backlightIcon.visible)
             return;
 
@@ -147,6 +146,10 @@ class Indicator extends PanelMenu.Button {
         this.menu.addAction(_('Preferences'), () => extension.openPreferences());
     }
 
+    showBacklightOsd(id, level) {
+        this._deviceItems.get(id).showBacklightOsd(level);
+    }
+
     _sync() {
         const devices = this._monitors.flatMap(monitor => monitor.getDevices());
         const showIcon = this._settings.get_string('display-mode') === 'icon';
@@ -199,12 +202,15 @@ export default class LogiBatteryExtension extends Extension {
 
         this._indicator = new Indicator(this, [this._upowerMonitor, this._hidppMonitor]);
         Main.panel.addToStatusArea(this.uuid, this._indicator);
+        this._hidppMonitor.connectObject('backlight-key-pressed',
+            (_monitor, id, level) => this._indicator.showBacklightOsd(id, level), this);
 
         this._backlightIndicator = new BacklightStatus.Indicator(this, this._hidppMonitor);
         Main.panel.statusArea.quickSettings.addExternalIndicator(this._backlightIndicator);
     }
 
     disable() {
+        this._hidppMonitor.disconnectObject(this);
         this._backlightIndicator.destroy();
         this._backlightIndicator = null;
         this._indicator.destroy();

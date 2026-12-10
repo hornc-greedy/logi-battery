@@ -9,6 +9,8 @@ the top bar for input devices such as the Logitech MX Master and MX Keys
 - Shows battery percentage and charging status per device in the top bar
 - Keyboard brightness tile in the quick settings for a keyboard on a Bolt
   receiver
+- Keyboard brightness changes by scrolling over the keyboard's entry in the
+  top bar
 - Works over a Unifying/Bolt receiver or direct Bluetooth pairing
 - No companion app required
 
@@ -58,6 +60,9 @@ Extension preferences:
 - Charging indicator
 - Keyboard brightness next to the keyboard's battery, as a percentage, as
   the current level, or as a level bar
+- Scrolling over the keyboard's entry in the top bar changes its brightness
+  by one level per step, with the on-screen display GNOME shows for the
+  keyboard brightness keys while the top bar does not show the brightness
 - Keyboard tile in the quick settings with the keyboard's name and a
   brightness slider, as GNOME Shell shows for laptop keyboards, for
   keyboards with HID++ brightness control on a Bolt receiver

@@ -1,4 +1,5 @@
 import Clutter from 'gi://Clutter';
+import Gio from 'gi://Gio';
 import GObject from 'gi://GObject';
 import St from 'gi://St';
 
@@ -24,6 +25,8 @@ const DeviceItem = GObject.registerClass(
 class DeviceItem extends St.BoxLayout {
     constructor() {
         super({style_class: 'logi-battery-device'});
+
+        this._backlight = null;
 
         this.separator = new St.Widget({style_class: 'logi-battery-separator'});
         this.add_child(this.separator);
@@ -51,6 +54,25 @@ class DeviceItem extends St.BoxLayout {
         this.add_child(this._backlightIcon);
         this.add_child(this._backlightLabel);
         this.add_child(this._backlightBar);
+
+        // DISCRETE adds up touchpad deltas to whole steps, one HID++ level each
+        const scrollController = new Clutter.ScrollController({
+            flags: Clutter.ScrollControllerFlags.SCROLL_VERTICAL |
+                Clutter.ScrollControllerFlags.DISCRETE |
+                Clutter.ScrollControllerFlags.PHYSICAL_DIRECTION,
+        });
+        scrollController.connect('scroll', (_controller, _sprite, _source, _dx, dy) => this._stepBacklight(-dy));
+        this.add_action(scrollController);
+    }
+
+    // Like GNOME Shell's volume indicator, the OSD shows only what the panel does not
+    _stepBacklight(nSteps) {
+        const level = this._backlight.step(nSteps);
+        if (this._backlightIcon.visible)
+            return;
+
+        const icon = new Gio.ThemedIcon({name: backlightIconName({level})});
+        Main.osdWindowManager.showAll(icon, null, backlightFraction({level, steps: this._backlight.steps}));
     }
 
     update(device, showIcon, backlightDisplayMode) {
@@ -74,6 +96,8 @@ class DeviceItem extends St.BoxLayout {
         });
 
         const {backlight} = device;
+        this._backlight = backlight;
+        this.reactive = Boolean(backlight);
         const showBacklight = Boolean(backlight && backlightDisplayMode);
         const backlightOn = showBacklight && backlight.level > 0;
         this._backlightIcon.visible = showBacklight;

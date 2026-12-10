@@ -204,6 +204,7 @@ const HidppReceiverLink = GObject.registerClass({
                 level: this._requestedLevels.get(devnumber) ?? backlight.level,
                 steps: backlight.steps,
                 setLevel: level => this._setBacklightLevel(devnumber, level),
+                step: nSteps => this._stepBacklightLevel(devnumber, nSteps),
             },
         }));
     }
@@ -439,6 +440,14 @@ const HidppReceiverLink = GObject.registerClass({
         if (!queued)
             this._enqueue(devnumber, () => this._writeBacklight(devnumber));
         this.emit('changed');
+    }
+
+    // Starts from the level last asked for, since backlight.level changes only once its write is done
+    _stepBacklightLevel(devnumber, nSteps) {
+        const {backlight} = this._devices.get(devnumber);
+        const level = Math.clamp((this._requestedLevels.get(devnumber) ?? backlight.level) + nSteps, 0, backlight.steps - 1);
+        this._setBacklightLevel(devnumber, level);
+        return level;
     }
 
     async _writeBacklight(devnumber) {

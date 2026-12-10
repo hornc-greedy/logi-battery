@@ -61,8 +61,9 @@ Extension preferences:
 - Keyboard brightness next to the keyboard's battery, as a percentage, as
   the current level, or as a level bar
 - Scrolling over the keyboard's entry in the top bar changes its brightness
-  by one level per step, with the on-screen display GNOME shows for the
-  keyboard brightness keys while the top bar does not show the brightness
+  by one level per step
+- An on-screen display shows the keyboard brightness when scrolling or the
+  keyboard's brightness keys change it, while the top bar does not show it
 - Keyboard tile in the quick settings with the keyboard's name and a
   brightness slider, as GNOME Shell shows for laptop keyboards, for
   keyboards with HID++ brightness control on a Bolt receiver

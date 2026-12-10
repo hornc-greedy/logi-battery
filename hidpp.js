@@ -428,7 +428,7 @@ const HidppReceiverLink = GObject.registerClass({
         }
     }
 
-    // Coalesces drags into one write of the latest level, and like a D-Bus property emits changed once written
+    // Coalesces drags into one write of the latest level. Emits changed at once, as waking a sleeping keyboard delays the write
     _setBacklightLevel(devnumber, level) {
         const {backlight} = this._devices.get(devnumber);
         if (level === (this._requestedLevels.get(devnumber) ?? backlight.level))
@@ -438,6 +438,7 @@ const HidppReceiverLink = GObject.registerClass({
         this._requestedLevels.set(devnumber, level);
         if (!queued)
             this._enqueue(devnumber, () => this._writeBacklight(devnumber));
+        this.emit('changed');
     }
 
     async _writeBacklight(devnumber) {
